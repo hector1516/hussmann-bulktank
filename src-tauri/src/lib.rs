@@ -42,9 +42,6 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             let _ = app.autolaunch().enable();
-            if let Some(kiosk) = app.get_webview_window("kiosk") {
-                let _ = kiosk.show();
-            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![get_config, set_config, test_sql, ensure_tables])

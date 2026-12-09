@@ -28,7 +28,7 @@
         "fullscreen": true,
         "alwaysOnTop": true,
         "skipTaskbar": true,
-        "visible": false
+        "visible": true
       }
     ],
     "security": { "csp": null }
