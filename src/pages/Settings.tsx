@@ -50,20 +50,30 @@ export default function Settings() {
               <Button>Crear tablas si no existen</Button>
             </CardContent>
           </Card>
-          {["Alarmas", "Daily", "Triggers"].map((n) => (
-            <Card key={n} className="rounded-2xl shadow-sm">
-              <CardHeader><CardTitle>SMTP {n}</CardTitle></CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div><Label>Host</Label><Input placeholder="smtp.empresa.com" /></div>
-                <div><Label>Puerto</Label><Input placeholder="587" /></div>
-                <div><Label>Usuario</Label><Input placeholder="user@empresa.com" /></div>
-                <div><Label>Password</Label><Input type="password" /></div>
-                <div className="md:col-span-2"><Label>Destinatarios (coma)</Label><Input placeholder="a@a.com, b@a.com" /></div>
-                <div className="md:col-span-2"><Label>Asunto</Label><Input placeholder={`Asunto ${n}`} /></div>
-                <div className="flex items-center gap-2"><Switch /><Label>SSL</Label></div>
-              </CardContent>
-            </Card>
-          ))}
+          <Card className="rounded-2xl shadow-sm">
+            <CardHeader><CardTitle>SMTP (compartido: host, puerto, credenciales, destinatarios)</CardTitle></CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div><Label>Host</Label><Input placeholder="smtp.empresa.com" /></div>
+              <div><Label>Puerto</Label><Input placeholder="587" /></div>
+              <div><Label>Usuario</Label><Input placeholder="user@empresa.com" /></div>
+              <div><Label>Password</Label><Input type="password" /></div>
+              <div className="md:col-span-2"><Label>Destinatarios (coma)</Label><Input placeholder="a@a.com, b@a.com" /></div>
+              <div className="flex items-center gap-2"><Switch /><Label>SSL</Label></div>
+              <div><Label>Asunto Alarmas</Label><Input placeholder="Alarma BulkTank" /></div>
+              <div><Label>Asunto Daily</Label><Input placeholder="Reporte Diario BulkTank" /></div>
+              <div><Label>Asunto Triggers</Label><Input placeholder="Trigger BulkTank" /></div>
+            </CardContent>
+          </Card>
+          <Card className="rounded-2xl shadow-sm">
+            <CardHeader><CardTitle>Importar configuración INI (inicial)</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-neutral-500">Selecciona la carpeta con los .ini (tags.ini, alarms.ini, daily.ini, triggers.ini, disp.ini, dailyH.ini, smtp_*.ini, sql.ini). Se importarán a la base local.</p>
+              <div className="flex gap-3 items-center">
+                <Input type="file" multiple accept=".ini" />
+                <Button>Importar INI</Button>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="tags" className="mt-4">
