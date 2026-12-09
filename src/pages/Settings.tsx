@@ -119,6 +119,9 @@ export default function Settings() {
               <div><Label>Asunto Alarmas</Label><Input placeholder="Alarma BulkTank" value={smtpAsuntoAl} onChange={(e) => setSmtpAsuntoAl(e.target.value)} /></div>
               <div><Label>Asunto Daily</Label><Input placeholder="Reporte Diario BulkTank" value={smtpAsuntoDi} onChange={(e) => setSmtpAsuntoDi(e.target.value)} /></div>
               <div><Label>Asunto Triggers</Label><Input placeholder="Trigger BulkTank" value={smtpAsuntoTri} onChange={(e) => setSmtpAsuntoTri(e.target.value)} /></div>
+              <div className="md:col-span-3"><Label>Plantilla mensaje Alarmas</Label><Textarea placeholder="Alarma {tag}: {valor} fuera de límite ({min} < {valor} > {max}) - {desc}" rows={3} /></div>
+              <div className="md:col-span-3"><Label>Plantilla mensaje Daily</Label><Textarea placeholder="{tag}: {valor} - {desc}" rows={3} /></div>
+              <div className="md:col-span-3"><Label>Plantilla mensaje Triggers</Label><Textarea placeholder="Trigger {desc}: {valor}" rows={3} /></div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl shadow-sm">
@@ -217,7 +220,7 @@ export default function Settings() {
                   <Input placeholder="Y" />
                   <Input placeholder={`tag${i + 1}`} />
                   <Input placeholder="ff9900" />
-                  <Input placeholder="On/Off" />
+                  <Input placeholder="On/Off (visible)" />
                 </div>
               ))}
               <div className="pt-4 space-y-2">
