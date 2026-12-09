@@ -220,7 +220,7 @@ export default function Settings() {
                   <Input placeholder="Y" />
                   <Input placeholder={`tag${i + 1}`} />
                   <Input placeholder="ff9900" />
-                  <Input placeholder="On/Off (visible)" />
+                  <div className="flex items-center gap-2"><Switch defaultChecked /><span className="text-xs">Visible</span></div>
                 </div>
               ))}
               <div className="pt-4 space-y-2">
