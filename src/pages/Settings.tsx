@@ -16,7 +16,10 @@ export default function Settings() {
   const [daily, setDaily] = useState(Array(10).fill(null).map(() => ({ tag: "NA", desc: "" })));
   const [triggers, setTriggers] = useState(Array(10).fill(null).map(() => ({ min: "0", max: "100", enable: "N/A", desc: "" })));
   const [emails, setEmails] = useState<string[]>([]);
-  const [sqlConn, setSqlConn] = useState("");
+  const [sqlServer, setSqlServer] = useState("10.188.141.15");
+  const [sqlDb, setSqlDb] = useState("BulkTank");
+  const [sqlUser, setSqlUser] = useState("sa");
+  const [sqlPass, setSqlPass] = useState("");
   const [plcIp, setPlcIp] = useState("");
   const [plcInterval, setPlcInterval] = useState("");
   const [smtpHost, setSmtpHost] = useState("");
@@ -49,7 +52,17 @@ export default function Settings() {
       const name = f.name.toLowerCase();
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l, i, arr) => !(l === "" && i === arr.length - 1));
       if (name === "tags.ini") setTags(lines.length ? lines : tags);
-      else if (name === "sql.ini") setSqlConn(lines[0] || "");
+      else if (name === "sql.ini") {
+        const raw = lines[0] || "";
+        const get = (key: string) => {
+          const m = raw.match(new RegExp(key + "\\s*=\\s*([^;]+)", "i"));
+          return m ? m[1].trim() : "";
+        };
+        setSqlServer(get("Server|Data Source") || sqlServer);
+        setSqlDb(get("Database|Initial Catalog") || sqlDb);
+        setSqlUser(get("User Id|User ID|UID") || sqlUser);
+        setSqlPass(get("Password|PWD") || sqlPass);
+      }
       else if (name === "smtp_al.ini") {
         setSmtpUser(lines[0] || "");
         setSmtpPass(lines[1] || "");
@@ -119,8 +132,30 @@ export default function Settings() {
           <Card className="rounded-2xl shadow-sm">
             <CardHeader><CardTitle>SQL Remoto</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div><Label>Connection string</Label><Input placeholder="Server=...;Database=...;User Id=...;Password=..." value={sqlConn} onChange={(e) => setSqlConn(e.target.value)} /></div>
-              <Button>Crear tablas si no existen</Button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div><Label>Servidor (IP)</Label><Input value={sqlServer} onChange={(e) => setSqlServer(e.target.value)} placeholder="10.188.141.15" /></div>
+                <div><Label>Base de datos</Label><Input value={sqlDb} onChange={(e) => setSqlDb(e.target.value)} placeholder="BulkTank" /></div>
+                <div><Label>Usuario</Label><Input value={sqlUser} onChange={(e) => setSqlUser(e.target.value)} placeholder="sa" /></div>
+                <div><Label>Contraseña</Label><Input type="password" value={sqlPass} onChange={(e) => setSqlPass(e.target.value)} /></div>
+              </div>
+              <div className="flex gap-3">
+                <Button onClick={async () => {
+                  const cs = `Server=${sqlServer};Database=${sqlDb};User Id=${sqlUser};Password=${sqlPass};`;
+                  try {
+                    const { invoke } = await import("@tauri-apps/api/core");
+                    const res = await invoke<string>("test_sql", { connStr: cs });
+                    alert(res);
+                  } catch (e) { alert("Error o no disponible en web: " + String(e)); }
+                }}>Verificar conexión</Button>
+                <Button variant="outline" onClick={async () => {
+                  const cs = `Server=${sqlServer};Database=${sqlDb};User Id=${sqlUser};Password=${sqlPass};`;
+                  try {
+                    const { invoke } = await import("@tauri-apps/api/core");
+                    const res = await invoke<string>("ensure_tables", { connStr: cs });
+                    alert(res);
+                  } catch (e) { alert("Error o no disponible en web: " + String(e)); }
+                }}>Crear tablas si no existen</Button>
+              </div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl shadow-sm">
