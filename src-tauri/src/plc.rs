@@ -29,10 +29,8 @@ pub fn plc_test(gateway: String) -> Result<String, String> {
 
 pub async fn run_worker(app: tauri::AppHandle) {
     loop {
-        // load settings
         let settings_str = Connection::open(db_path()).ok().and_then(|c| c.query_row("SELECT value FROM config WHERE key='settings'", [], |r| r.get::<_, String>(0)).ok());
-        let (gateway, tags, alarms) = parse_settings(settings_str.as_deref());
-        // read tags
+        let (gateway, tags, alarms, conn_str) = parse_settings(settings_str.as_deref());
         let mut values = Vec::new();
         for tag in &tags {
             let g = gateway.clone();
@@ -44,7 +42,6 @@ pub async fn run_worker(app: tauri::AppHandle) {
         }
         let _ = app.emit("plc-values", values.clone());
 
-        // evaluate alarms
         for (i, alarm) in alarms.iter().enumerate() {
             if i >= values.len() { break; }
             let val: f64 = values[i].parse().unwrap_or(0.0);
@@ -56,6 +53,13 @@ pub async fn run_worker(app: tauri::AppHandle) {
             }
         }
 
+        if !conn_str.is_empty() {
+            if crate::sql_sync::insert_log(&conn_str, &values).await.is_err() {
+                let _ = crate::sql_sync::buffer_log(&serde_json::to_string(&values).unwrap_or_default());
+            }
+            let _ = crate::sql_sync::sync_buffer(&conn_str).await;
+        }
+
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
 }
@@ -63,10 +67,11 @@ pub async fn run_worker(app: tauri::AppHandle) {
 #[derive(Clone)]
 struct AlarmCfg { min: String, max: String, desc: String }
 
-fn parse_settings(json: Option<&str>) -> (String, Vec<String>, Vec<AlarmCfg>) {
+fn parse_settings(json: Option<&str>) -> (String, Vec<String>, Vec<AlarmCfg>, String) {
     let mut gateway = "10.0.0.10".to_string();
     let mut tags = Vec::new();
     let mut alarms = Vec::new();
+    let mut conn_str = String::new();
     if let Some(s) = json {
         if let Ok(v) = serde_json::from_str::<Value>(s) {
             if let Some(g) = v.get("plcIp").and_then(|x| x.as_str()) { if !g.is_empty() { gateway = g.to_string(); } }
@@ -82,7 +87,14 @@ fn parse_settings(json: Option<&str>) -> (String, Vec<String>, Vec<AlarmCfg>) {
                     });
                 }
             }
+            let server = v.get("sqlServer").and_then(|x| x.as_str()).unwrap_or("");
+            let db = v.get("sqlDb").and_then(|x| x.as_str()).unwrap_or("");
+            let user = v.get("sqlUser").and_then(|x| x.as_str()).unwrap_or("");
+            let pass = v.get("sqlPass").and_then(|x| x.as_str()).unwrap_or("");
+            if !server.is_empty() {
+                conn_str = format!("Server={};Database={};User Id={};Password={};", server, db, user, pass);
+            }
         }
     }
-    (gateway, tags, alarms)
+    (gateway, tags, alarms, conn_str)
 }
