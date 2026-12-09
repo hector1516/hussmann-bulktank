@@ -27,6 +27,20 @@ export default function Settings() {
   const [smtpAsuntoAl, setSmtpAsuntoAl] = useState("");
   const [smtpAsuntoDi, setSmtpAsuntoDi] = useState("");
   const [smtpAsuntoTri, setSmtpAsuntoTri] = useState("");
+  const loadDemoIni = async () => {
+    const names = ["tags.ini","sql.ini","smtp_al.ini","smtp_di.ini","smtp_tri.ini","alarms.ini","daily.ini","triggers.ini","disp.ini","dailyH.ini","headers.ini"];
+    const dt = new DataTransfer();
+    for (const n of names) {
+      try {
+        const res = await fetch(`/confs/${n}`);
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        dt.items.add(new File([blob], n, { type: "text/plain" }));
+      } catch {}
+    }
+    if (dt.files.length) handleImport(dt.files);
+  };
+
   const handleImport = async (files: FileList) => {
     for (const f of Array.from(files)) {
       const text = await f.text();
@@ -280,6 +294,7 @@ export default function Settings() {
             <CardContent className="space-y-4">
               <p className="text-sm text-neutral-500">Selecciona todos los .ini de la carpeta confs. Se cargarán en los campos correspondientes.</p>
               <Input type="file" multiple accept=".ini" onChange={(e) => { if (e.target.files) handleImport(e.target.files); }} />
+              <Button onClick={loadDemoIni}>Cargar INI de ejemplo</Button>
             </CardContent>
           </Card>
         </TabsContent>
