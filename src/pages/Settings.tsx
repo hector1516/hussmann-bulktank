@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +40,8 @@ export default function Settings() {
     }
     if (dt.files.length) handleImport(dt.files);
   };
+
+  useEffect(() => { loadDemoIni(); }, []);
 
   const handleImport = async (files: FileList) => {
     for (const f of Array.from(files)) {
