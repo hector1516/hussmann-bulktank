@@ -37,8 +37,7 @@ export default function Kiosk() {
         particleBaseSize={60}
         className="absolute inset-0"
       />
-      <div
-        className="relative z-10 flex h-full w-full flex-col items-center justify-center"
+      <div className="relative z-10 flex h-full w-full flex-col items-center justify-center"
         style={{ transform: `translate(${offset.x}px, ${offset.y}px)` }}
       >
         <GlitchText
@@ -56,6 +55,12 @@ export default function Kiosk() {
         <div className="mt-10 text-lg tracking-[0.4em] text-neutral-400 uppercase">
           HUSSMANN BULKTANK · MONITOR {idx + 1}/{panels.length}
         </div>
+        <img
+          src="/alm.svg"
+          alt="Alarma"
+          className="absolute bottom-6 right-6 w-10 h-10 opacity-40 animate-pulse"
+          style={{ animationDuration: "3s" }}
+        />
       </div>
     </div>
   );
