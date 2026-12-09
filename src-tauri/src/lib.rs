@@ -2,8 +2,6 @@ mod remote_sql;
 mod storage;
 
 use std::sync::Mutex;
-use tauri::Manager;
-use tauri_plugin_autostart::ManagerExt;
 
 #[tauri::command]
 fn get_config(state: tauri::State<'_, Mutex<rusqlite::Connection>>, key: String) -> Option<String> {
@@ -41,7 +39,6 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
-            let _ = app.autolaunch().enable();
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![get_config, set_config, test_sql, ensure_tables])
