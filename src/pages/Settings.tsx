@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import EmailList from "@/components/EmailList";
 
 const days = ["Lun", "Mar", "Mie", "Jue", "Vie", "Sab", "Dom"];
 
@@ -14,6 +15,61 @@ export default function Settings() {
   const [alarms, setAlarms] = useState(Array(15).fill(null).map(() => ({ tag: "NA", min: "0", max: "100", desc: "" })));
   const [daily, setDaily] = useState(Array(10).fill(null).map(() => ({ tag: "NA", desc: "" })));
   const [triggers, setTriggers] = useState(Array(10).fill(null).map(() => ({ min: "0", max: "100", enable: "N/A", desc: "" })));
+  const [emails, setEmails] = useState<string[]>([]);
+  const [sqlConn, setSqlConn] = useState("");
+  const [plcIp, setPlcIp] = useState("");
+  const [plcInterval, setPlcInterval] = useState("");
+  const [smtpHost, setSmtpHost] = useState("");
+  const [smtpPort, setSmtpPort] = useState("");
+  const [smtpUser, setSmtpUser] = useState("");
+  const [smtpPass, setSmtpPass] = useState("");
+  const [smtpSsl, setSmtpSsl] = useState(false);
+  const [smtpAsuntoAl, setSmtpAsuntoAl] = useState("");
+  const [smtpAsuntoDi, setSmtpAsuntoDi] = useState("");
+  const [smtpAsuntoTri, setSmtpAsuntoTri] = useState("");
+  const handleImport = async (files: FileList) => {
+    for (const f of Array.from(files)) {
+      const text = await f.text();
+      const name = f.name.toLowerCase();
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l, i, arr) => !(l === "" && i === arr.length - 1));
+      if (name === "tags.ini") setTags(lines.length ? lines : tags);
+      else if (name === "sql.ini") setSqlConn(lines[0] || "");
+      else if (name === "smtp_al.ini") {
+        setSmtpUser(lines[0] || "");
+        setSmtpPass(lines[1] || "");
+        setSmtpPort(lines[2] || "");
+        setSmtpSsl((lines[3] || "").includes("SSL_On"));
+        setSmtpHost(lines[4] || "");
+        setSmtpAsuntoAl(lines[5] || "");
+        setEmails((lines[6] || "").split(",").map((s) => s.trim()).filter(Boolean));
+      } else if (name === "smtp_di.ini") {
+        setSmtpAsuntoDi(lines[0] || "");
+      } else if (name === "smtp_tri.ini") {
+        setSmtpAsuntoTri(lines[0] || "");
+      } else if (name === "alarms.ini") {
+        const parsed: { tag: string; min: string; max: string; desc: string }[] = [];
+        for (let i = 0; i < 15; i++) {
+          const b = i * 4;
+          parsed.push({ tag: lines[b] || "NA", min: lines[b + 1] || "0", max: lines[b + 2] || "100", desc: lines[b + 3] || "" });
+        }
+        setAlarms(parsed);
+      } else if (name === "daily.ini") {
+        const parsed: { tag: string; desc: string }[] = [];
+        for (let i = 0; i < 10; i++) {
+          const b = i * 2;
+          parsed.push({ tag: lines[b] || "NA", desc: lines[b + 1] || "" });
+        }
+        setDaily(parsed);
+      } else if (name === "triggers.ini") {
+        const parsed: { min: string; max: string; enable: string; desc: string }[] = [];
+        for (let i = 0; i < 10; i++) {
+          const b = i * 4;
+          parsed.push({ min: lines[b] || "0", max: lines[b + 1] || "100", enable: lines[b + 2] || "N/A", desc: lines[b + 3] || "" });
+        }
+        setTriggers(parsed);
+      }
+    }
+  };
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 p-6">
@@ -32,36 +88,37 @@ export default function Settings() {
           <TabsTrigger value="display">Display</TabsTrigger>
           <TabsTrigger value="mail">Correos</TabsTrigger>
           <TabsTrigger value="burn">Anti-burn</TabsTrigger>
+          <TabsTrigger value="import">Importar INI</TabsTrigger>
         </TabsList>
 
         <TabsContent value="general" className="mt-4 space-y-6">
           <Card className="rounded-2xl shadow-sm">
             <CardHeader><CardTitle>PLC (Allen-Bradley)</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><Label>IP del PLC</Label><Input placeholder="10.0.0.10" /></div>
-              <div><Label>Intervalo polling (ms)</Label><Input placeholder="500" /></div>
+              <div><Label>IP del PLC</Label><Input placeholder="10.0.0.10" value={plcIp} onChange={(e) => setPlcIp(e.target.value)} /></div>
+              <div><Label>Intervalo polling (ms)</Label><Input placeholder="500" value={plcInterval} onChange={(e) => setPlcInterval(e.target.value)} /></div>
               <div className="md:col-span-2"><Button>Probar conexión</Button></div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl shadow-sm">
             <CardHeader><CardTitle>SQL Remoto</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div><Label>Connection string</Label><Input placeholder="Server=...;Database=...;User Id=...;Password=..." /></div>
+              <div><Label>Connection string</Label><Input placeholder="Server=...;Database=...;User Id=...;Password=..." value={sqlConn} onChange={(e) => setSqlConn(e.target.value)} /></div>
               <Button>Crear tablas si no existen</Button>
             </CardContent>
           </Card>
           <Card className="rounded-2xl shadow-sm">
             <CardHeader><CardTitle>SMTP (compartido: host, puerto, credenciales, destinatarios)</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div><Label>Host</Label><Input placeholder="smtp.empresa.com" /></div>
-              <div><Label>Puerto</Label><Input placeholder="587" /></div>
-              <div><Label>Usuario</Label><Input placeholder="user@empresa.com" /></div>
-              <div><Label>Password</Label><Input type="password" /></div>
-              <div className="md:col-span-2"><Label>Destinatarios (coma)</Label><Input placeholder="a@a.com, b@a.com" /></div>
-              <div className="flex items-center gap-2"><Switch /><Label>SSL</Label></div>
-              <div><Label>Asunto Alarmas</Label><Input placeholder="Alarma BulkTank" /></div>
-              <div><Label>Asunto Daily</Label><Input placeholder="Reporte Diario BulkTank" /></div>
-              <div><Label>Asunto Triggers</Label><Input placeholder="Trigger BulkTank" /></div>
+              <div><Label>Host</Label><Input placeholder="smtp.empresa.com" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} /></div>
+              <div><Label>Puerto</Label><Input placeholder="587" value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} /></div>
+              <div><Label>Usuario</Label><Input placeholder="user@empresa.com" value={smtpUser} onChange={(e) => setSmtpUser(e.target.value)} /></div>
+              <div><Label>Password</Label><Input type="password" value={smtpPass} onChange={(e) => setSmtpPass(e.target.value)} /></div>
+              <div className="md:col-span-2"><Label>Destinatarios</Label><EmailList value={emails} onChange={setEmails} /></div>
+              <div className="flex items-center gap-2"><Switch checked={smtpSsl} onCheckedChange={setSmtpSsl} /><Label>SSL</Label></div>
+              <div><Label>Asunto Alarmas</Label><Input placeholder="Alarma BulkTank" value={smtpAsuntoAl} onChange={(e) => setSmtpAsuntoAl(e.target.value)} /></div>
+              <div><Label>Asunto Daily</Label><Input placeholder="Reporte Diario BulkTank" value={smtpAsuntoDi} onChange={(e) => setSmtpAsuntoDi(e.target.value)} /></div>
+              <div><Label>Asunto Triggers</Label><Input placeholder="Trigger BulkTank" value={smtpAsuntoTri} onChange={(e) => setSmtpAsuntoTri(e.target.value)} /></div>
             </CardContent>
           </Card>
           <Card className="rounded-2xl shadow-sm">
@@ -206,6 +263,15 @@ export default function Settings() {
               <div><Label>Dim tras inactividad (min)</Label><Input placeholder="5" /></div>
               <div><Label>Rotación de paneles (s)</Label><Input placeholder="8" /></div>
               <div className="flex items-center gap-2"><Switch /><Label>Temas alternados</Label></div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="import" className="mt-4">
+          <Card className="rounded-2xl shadow-sm">
+            <CardHeader><CardTitle>Importar archivos INI (configuración inicial)</CardTitle></CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-neutral-500">Selecciona todos los .ini de la carpeta confs. Se cargarán en los campos correspondientes.</p>
+              <Input type="file" multiple accept=".ini" onChange={(e) => { if (e.target.files) handleImport(e.target.files); }} />
             </CardContent>
           </Card>
         </TabsContent>
