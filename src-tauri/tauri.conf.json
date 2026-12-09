@@ -50,9 +50,6 @@
       "endpoints": [
         "https://github.com/hector1516/hussmann-bulktank/releases/latest/download/latest.json"
       ]
-    },
-    "autostart": {
-      "args": []
     }
   }
 }

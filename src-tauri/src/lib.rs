@@ -3,6 +3,7 @@ mod storage;
 
 use std::sync::Mutex;
 use tauri::Manager;
+use tauri_plugin_autostart::ManagerExt;
 
 #[tauri::command]
 fn get_config(state: tauri::State<'_, Mutex<rusqlite::Connection>>, key: String) -> Option<String> {
@@ -36,21 +37,12 @@ pub fn run() {
             Some(vec![]),
         ))
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
+            let _ = app.autolaunch().enable();
             if let Some(kiosk) = app.get_webview_window("kiosk") {
-                if let Ok(monitors) = kiosk.available_monitors() {
-                    if monitors.len() > 1 {
-                        let m = &monitors[1];
-                        let size = m.size();
-                        let pos = m.position();
-                        let _ = kiosk.set_position(tauri::PhysicalPosition::new(pos.x, pos.y));
-                        let _ = kiosk.set_size(tauri::PhysicalSize::new(size.width, size.height));
-                    }
-                }
                 let _ = kiosk.show();
             }
             Ok(())
