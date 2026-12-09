@@ -12,7 +12,10 @@ dist
 dist-ssr
 *.local
 
-# Editor directories and files
+# Tauri
+src-tauri/target
+src-tauri/tauri.key
+src-tauri/tauri.key.pub
 .vscode/*
 !.vscode/extensions.json
 .idea
