@@ -213,24 +213,29 @@ export default function Settings() {
           <Card className="rounded-2xl shadow-sm">
             <CardHeader><CardTitle>Display (16 items + 4 títulos)</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm text-neutral-500">Cada item: X, Y, texto, color hex, On/Off.</p>
+              <div className="grid grid-cols-5 gap-2 text-xs font-medium text-neutral-500">
+                <span>X</span><span>Y</span><span>Tag/Texto</span><span>Color</span><span>Visible</span>
+              </div>
               {Array(16).fill(null).map((_, i) => (
-                <div key={i} className="grid grid-cols-5 gap-2">
+                <div key={i} className="grid grid-cols-5 gap-2 items-center">
                   <Input placeholder="X" />
                   <Input placeholder="Y" />
                   <Input placeholder={`tag${i + 1}`} />
-                  <Input placeholder="ff9900" />
+                  <Input type="color" defaultValue="#ff9900" />
                   <div className="flex items-center gap-2"><Switch defaultChecked /><span className="text-xs">Visible</span></div>
                 </div>
               ))}
               <div className="pt-4 space-y-2">
                 <Label>Títulos de panel (4)</Label>
+                <div className="grid grid-cols-4 gap-2 text-xs font-medium text-neutral-500">
+                  <span>X</span><span>Y</span><span>Texto</span><span>Color</span>
+                </div>
                 {Array(4).fill(null).map((_, i) => (
                   <div key={i} className="grid grid-cols-4 gap-2">
                     <Input placeholder="X" />
                     <Input placeholder="Y" />
                     <Input placeholder={`titulo${i + 1}`} />
-                    <Input placeholder="color" />
+                    <Input type="color" defaultValue="#ff9900" />
                   </div>
                 ))}
               </div>
