@@ -4,12 +4,18 @@ mod remote_sql;
 mod storage;
 
 use std::sync::Mutex;
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 #[tauri::command]
 fn get_config(state: tauri::State<'_, Mutex<rusqlite::Connection>>, key: String) -> Option<String> {
     let conn = state.lock().unwrap();
     storage::get_config(&conn, &key)
+}
+
+#[tauri::command]
+fn set_config(state: tauri::State<'_, Mutex<rusqlite::Connection>>, key: String, value: String) -> Result<(), String> {
+    let conn = state.lock().unwrap();
+    storage::set_config(&conn, &key, &value).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -22,9 +28,15 @@ async fn ensure_tables(conn_str: String) -> Result<String, String> {
     remote_sql::ensure_tables(&conn_str).await
 }
 #[tauri::command]
-fn set_config(state: tauri::State<'_, Mutex<rusqlite::Connection>>, key: String, value: String) -> Result<(), String> {
+fn save_settings(state: tauri::State<'_, Mutex<rusqlite::Connection>>, json: String) -> Result<(), String> {
     let conn = state.lock().unwrap();
-    storage::set_config(&conn, &key, &value).map_err(|e| e.to_string())
+    storage::save_settings(&conn, &json).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn load_settings(state: tauri::State<'_, Mutex<rusqlite::Connection>>) -> Option<String> {
+    let conn = state.lock().unwrap();
+    storage::load_settings(&conn)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -66,10 +78,11 @@ pub fn run() {
                     let _ = builder.build();
                 });
             });
+            tauri::async_runtime::spawn(plc::run_worker(app.handle().clone()));
             tauri::async_runtime::spawn(mail::run_worker());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_config, set_config, test_sql, ensure_tables, plc::plc_read_tag, plc::plc_test, mail::enqueue_mail, mail::process_mail_queue])
+        .invoke_handler(tauri::generate_handler![get_config, set_config, save_settings, load_settings, test_sql, ensure_tables, plc::plc_read_tag, plc::plc_test, mail::enqueue_mail, mail::process_mail_queue])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

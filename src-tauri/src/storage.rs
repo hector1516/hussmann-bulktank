@@ -24,6 +24,18 @@ pub fn get_config(conn: &Connection, key: &str) -> Option<String> {
     conn.query_row("SELECT value FROM config WHERE key = ?1", [key], |r| r.get(0)).ok()
 }
 
+pub fn save_settings(conn: &Connection, json: &str) -> Result<()> {
+    conn.execute(
+        "INSERT INTO config (key, value) VALUES ('settings', ?1) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        [json],
+    )?;
+    Ok(())
+}
+
+pub fn load_settings(conn: &Connection) -> Option<String> {
+    conn.query_row("SELECT value FROM config WHERE key='settings'", [], |r| r.get(0)).ok()
+}
+
 pub fn set_config(conn: &Connection, key: &str, value: &str) -> Result<()> {
     conn.execute(
         "INSERT INTO config (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",

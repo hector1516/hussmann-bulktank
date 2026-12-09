@@ -21,6 +21,7 @@ export default function Settings() {
   const [sqlUser, setSqlUser] = useState("sa");
   const [sqlPass, setSqlPass] = useState("");
   const [plcIp, setPlcIp] = useState("");
+  const [tagPrefix, setTagPrefix] = useState("");
   const [plcInterval, setPlcInterval] = useState("");
   const [smtpHost, setSmtpHost] = useState("");
   const [smtpPort, setSmtpPort] = useState("");
@@ -51,7 +52,7 @@ export default function Settings() {
       const text = await f.text();
       const name = f.name.toLowerCase();
       const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l, i, arr) => !(l === "" && i === arr.length - 1));
-      if (name === "tags.ini") setTags(lines.length ? lines : tags);
+      if (name === "tags.ini") setTags(lines.map((l) => l.replace(/^\[[^\]]*\]/, "").trim()).filter(Boolean));
       else if (name === "sql.ini") {
         const raw = lines[0] || "";
         const get = (key: string) => {
@@ -126,6 +127,8 @@ export default function Settings() {
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div><Label>IP del PLC</Label><Input placeholder="10.0.0.10" value={plcIp} onChange={(e) => setPlcIp(e.target.value)} /></div>
               <div><Label>Intervalo polling (ms)</Label><Input placeholder="500" value={plcInterval} onChange={(e) => setPlcInterval(e.target.value)} /></div>
+              <div className="md:col-span-2"><Label>Prefijo de tag (opcional, ej. bulksys.)</Label><Input placeholder="" value={tagPrefix} onChange={(e) => setTagPrefix(e.target.value)} /></div>
+              <div className="md:col-span-2"><p className="text-xs text-neutral-500">En AB directo no se usa tópico RSLinx. El import elimina el prefijo [bulksys] automáticamente.</p></div>
               <div className="md:col-span-2"><Button>Probar conexión</Button></div>
             </CardContent>
           </Card>
@@ -338,7 +341,14 @@ export default function Settings() {
       </Tabs>
 
       <div className="mt-6 flex gap-3">
-        <Button>Guardar configuración</Button>
+        <Button onClick={async () => {
+          const payload = JSON.stringify({ plcIp, plcInterval, tagPrefix, sqlServer, sqlDb, sqlUser, sqlPass, smtpHost, smtpPort, smtpUser, smtpPass, smtpSsl, smtpAsuntoAl, smtpAsuntoDi, smtpAsuntoTri, tags, alarms, daily, triggers, emails });
+          try {
+            const { invoke } = await import("@tauri-apps/api/core");
+            await invoke("save_settings", { json: payload });
+            alert("Guardado");
+          } catch (e) { alert("No disponible en web: " + String(e)); }
+        }}>Guardar configuración</Button>
         <Button variant="outline">Exportar INI</Button>
       </div>
     </div>

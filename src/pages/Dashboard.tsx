@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,17 @@ const alarmData = [
 
 export default function Dashboard() {
   const { theme, setTheme } = useTheme();
+  const [values, setValues] = useState<string[]>([]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { listen } = await import("@tauri-apps/api/event");
+        const unlisten = await listen<string[]>("plc-values", (e) => setValues(e.payload));
+        return () => { unlisten(); };
+      } catch {}
+    })();
+  }, []);
 
   return (
     <div className="min-h-screen bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 p-6 transition-colors">
@@ -105,6 +117,22 @@ export default function Dashboard() {
             <p className="text-sm">Monitor secundario: <span className="text-emerald-500 font-medium">Activo</span></p>
             <p className="text-sm">Rotación: 8s · Anti-burn: ON</p>
             <Button className="mt-3" variant="outline" onClick={() => window.location.assign("/?window=kiosk")}>Abrir Kiosk</Button>
+          </CardContent>
+        </Card>
+        <Card className="rounded-2xl shadow-sm md:col-span-2">
+          <CardHeader><CardTitle>Valores PLC en vivo</CardTitle></CardHeader>
+          <CardContent>
+            {values.length === 0 ? (
+              <p className="text-neutral-400 text-sm">Esperando datos del PLC...</p>
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                {values.map((v, i) => (
+                  <div key={i} className="rounded-lg bg-neutral-100 dark:bg-neutral-800 px-2 py-1">
+                    Tag {i + 1}: <span className="font-mono font-medium">{v}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
