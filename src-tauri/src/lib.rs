@@ -38,7 +38,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
-        .setup(|app| {
+        .setup(|_app| {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![get_config, set_config, test_sql, ensure_tables])
